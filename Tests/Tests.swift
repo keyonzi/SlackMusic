@@ -81,6 +81,20 @@ import Foundation
         let body = Data(#"{"ok":true,"profile":{"status_text":"","status_emoji":"","status_expiration":0}}"#.utf8)
         let blank = try Slack.parse(body, response(200))
         check(blank == .empty)
+        for incomplete in [
+            #"{"ok":true,"profile":{"status_text":""}}"#,
+            #"{"ok":true}"#
+        ] {
+            do {
+                _ = try Slack.parse(Data(incomplete.utf8), response(200))
+                fatalError("Incomplete profile accepted")
+            } catch Failure.invalid { check(!Failure.invalid.requiresVerification) }
+        }
+        do {
+            _ = try Slack.parse(Data(), response(401))
+            fatalError()
+        } catch let error as Failure { check(error.requiresVerification) }
+        check(!Failure.rejected("missing_scope").requiresVerification)
         do {
             _ = try Slack.parse(Data(#"{"ok":false,"error":"private data"}"#.utf8), response(200))
             fatalError()

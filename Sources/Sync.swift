@@ -101,6 +101,7 @@ enum Action: Equatable {
 
 struct Sync {
     var owned: Status?
+    var unconfirmed: Status?
     var pausedAt: Int?
     var suspended = false
     var nextWrite = 0
@@ -124,6 +125,11 @@ struct Sync {
 
     mutating func decide(_ playback: Playback, remote: Status, now: Int) -> Action {
         if suspended { return .suspend }
+        // An ambiguous write is evidence only after a fresh, exact read.
+        if let attempted = unconfirmed {
+            unconfirmed = nil
+            if remote == attempted { owned = remote.blank ? nil : remote }
+        }
         if let prior = owned, prior.status_expiration <= now && remote.blank { owned = nil }
         // An early clear is a manual override, even if Slack is now blank.
         guard owned.map({ remote == $0 }) ?? remote.blank else {

@@ -181,6 +181,112 @@ import Foundation
         await fire()
         check(!loop.enabled && invalidated && loop.message.contains("token_revoked"))
         loop.cancel()
+        checks += await statusRecovery()
+        return checks
+    }
+
+    private static func statusRecovery() async -> Int {
+        var checks = 0
+        func check(_ value: Bool, _ line: Int = #line) {
+            precondition(value, "Status recovery failed at line \(line)")
+            checks += 1
+        }
+        let song = Reading(["playing", "Song", "Artist"])
+        let previous = Status.song("Song", "Artist", now: 100)
+        let renewed = Status.song("Song", "Artist", now: 220)
+        let response = HTTPURLResponse(url: URL(string: "https://slack.com")!, statusCode: 200,
+                                       httpVersion: nil, headerFields: nil)!
+        for expiration in [#", "status_expiration":280"#, ""] {
+            var current = Reading(["paused"])
+            var clock = 110
+            var remote = previous
+            var verified = true
+            let loop = SyncLoop { current }
+            loop.enabled = true
+            loop.sync.owned = previous
+            loop.now = { clock }
+            loop.invalidateAccount = { verified = false }
+            loop.profile = { change in
+                guard let change else { return remote }
+                remote = change
+                if change.blank {
+                    let json = #"{"ok":true,"profile":{"status_text":"","status_emoji":""\#(expiration)}}"#
+                    return try Slack.parse(Data(json.utf8), response)
+                }
+                return change
+            }
+            await loop.fire()?.value
+            clock += 30
+            await loop.fire()?.value
+            check(verified && loop.live && remote.blank && loop.sync.owned == nil)
+            clock += 600
+            current = song
+            loop.event(state: "Playing", title: "Song", artist: "Artist")
+            await loop.fire()?.value
+            check(loop.live && remote == .song("Song", "Artist", now: clock))
+            loop.cancel()
+        }
+
+        // A non-expiring manual emoji must latch the override even when
+        // Slack omits expiration and the user clears it before the next read.
+        let manual = SyncLoop { song }
+        manual.enabled = true
+        manual.sync.owned = previous
+        var time = 220
+        manual.now = { time }
+        manual.profile = { change in
+            check(change == nil)
+            if time > previous.status_expiration { return .empty }
+            let json = #"{"ok":true,"profile":{"status_text":"","status_emoji":":calendar:"}}"#
+            return try Slack.parse(Data(json.utf8), response)
+        }
+        await manual.fire()?.value
+        check(manual.sync.suspended && manual.enabled)
+        time = 400
+        await manual.fire()?.value
+        check(!manual.live && manual.sync.suspended)
+        manual.cancel()
+
+        // Repeated unreadable profiles cannot trigger endless requests or a logout.
+        let unreadable = SyncLoop { song }
+        unreadable.enabled = true
+        unreadable.profile = { change in
+            check(change == nil)
+            throw Failure.invalid
+        }
+        for expected: Double? in [2, 4, nil] {
+            await unreadable.fire()?.value
+            check(unreadable.live && unreadable.delay == expected)
+        }
+        unreadable.cancel()
+
+        // The renewal took effect but Slack echoed the old profile. Only
+        // reclaim the exact requested tuple on the next successful read.
+        for manualEdit in [false, true] {
+            var clock = 220
+            var remote = previous
+            var writes = 0
+            var verified = true
+            let loop = SyncLoop { song }
+            loop.enabled = true
+            loop.sync.owned = previous
+            loop.now = { clock }
+            loop.invalidateAccount = { verified = false }
+            loop.profile = { change in
+                guard let change else { return remote }
+                writes += 1
+                remote = change
+                return previous
+            }
+            await loop.fire()?.value
+            check(verified && loop.live && remote == renewed && loop.delay != nil)
+            if manualEdit { remote = .song("Song", "Artist", now: 221) }
+            clock += 7
+            await loop.fire()?.value
+            check(verified && writes == 1 && loop.sync.suspended == manualEdit)
+            if !manualEdit { check(loop.sync.owned == renewed && loop.delay == 113) }
+            loop.cancel()
+        }
         return checks
     }
 }
