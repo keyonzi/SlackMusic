@@ -15,7 +15,7 @@ Local review of the uncommitted Apple silicon build. No remote, GitHub PR or bas
 | A delayed Music start could strand the app | One-shot recovery delays of 4, 12 and 30 seconds for unknown results. Tests cover delayed success, exhaustion, and a different track after wake. |
 | No tests drove scheduling and requests together | [LoopTests.swift](../Tests/LoopTests.swift) drives the actual scheduler with a controlled clock and fake profiles. It covers preview isolation, coalescing, pause during a write, expiration, rate limiting, cancellation, and loss of authorization. |
 
-The first follow-up found additional cases around contradictory playback state, pre-sleep metadata and revoked credentials. The revised implementation checks pause and stop events, retires previously confirmed metadata on wake, and clears the account verification after a permanent failure. It leaves the saved credential untouched.
+The first follow-up found additional cases around contradictory playback state, pre-sleep metadata and revoked credentials. The revised implementation checks pause and stop events, retires previously confirmed metadata on wake, and clears account verification only after an authentication failure. It leaves the saved credential untouched.
 
 **Residual limits.** A separate Slack read and write cannot be atomic. A manual edit in that short interval can still be overwritten. Transient edits that disappear between reads may go undetected. A contradictory or missing Music notification can delay updates. The safe fallback is to withhold writes and let the old status expire. Refresh Music will not force an unverified song through. A complete playback event or restarting Music may be needed.
 

@@ -27,6 +27,7 @@ import Foundation
     private var version = 0
     private var pending = false
     private var attempts = 0
+    private var invalidReplies = 0
     private(set) var delay: Double?
 
     init(read: @escaping () async -> Reading) { self.read = read }
@@ -39,6 +40,7 @@ import Foundation
     }
     func refresh(after seconds: Double = 0) {
         attempts = 0
+        invalidReplies = 0
         schedule(seconds)
     }
     func cancel() {
@@ -95,7 +97,7 @@ import Foundation
             attempts = 0
             guard live, let profile else { return }
             if case .idle = playback {
-                guard sync.owned != nil, let deadline = sync.clearAt else { return }
+                guard sync.owned != nil || sync.unconfirmed != nil, let deadline = sync.clearAt else { return }
                 if deadline > now() { schedule(Double(deadline - now())); return }
             }
             if sync.allowedAt > now() { schedule(Double(sync.allowedAt - now())); return }
@@ -105,6 +107,7 @@ import Foundation
     }
 
     private func reconcile(_ profile: (Status?) async throws -> Status, ticket: Int) async {
+        var submitted: Status?
         do {
             // Music was verified before this read. No further Music calls
             // between the final ownership check and submission to Slack.
@@ -122,6 +125,7 @@ import Foundation
                 schedule(Double(time - now()))
             case .write(let target):
                 sync.nextWrite = now() + 7
+                submitted = target
                 let saved = try await profile(target)
                 guard !Task.isCancelled else { return }
                 guard saved == target else { throw Failure.invalid }
@@ -132,17 +136,32 @@ import Foundation
                     schedule(Double(saved.renewAt - now()))
                 }
             }
+            invalidReplies = 0
             sync.backoff = 2
         } catch {
             guard !Task.isCancelled else { return }
             let failure = error as? Failure ?? .retry(nil)
-            if case .retry(let delay) = failure {
+            switch failure {
+            case .invalid:
+                if let submitted { sync.unconfirmed = submitted }
+                let phase = submitted.map { $0.blank ? "clear" : "write" } ?? "read"
+                invalidReplies += 1
+                message = "Unexpected Slack \(phase) response"
+                if invalidReplies <= 2 && live && ticket == version {
+                    let wait = max(2 * invalidReplies, sync.allowedAt - now())
+                    message += " • recheck in \(wait)s"
+                    schedule(Double(wait))
+                }
+            case .retry(let delay):
+                if delay == nil, let submitted { sync.unconfirmed = submitted }
                 sync.failed(now: now(), retryAfter: delay)
                 message = (delay == nil ? "Slow response or network error" : "Rate limited") + " • retry in \(sync.retryAt - now())s"
                 if live && ticket == version { schedule(Double(sync.retryAt - now())) }
-            } else {
-                enabled = false
-                invalidateAccount()
+            default:
+                if failure.requiresVerification {
+                    enabled = false
+                    invalidateAccount()
+                }
                 message = failure.label
             }
             report(message)

@@ -3,6 +3,12 @@ import Security
 
 enum Failure: Error {
     case keychain(OSStatus), rejected(String), retry(Int?), invalid
+    static let authCodes = ["invalid_auth", "account_inactive", "token_revoked", "token_expired",
+                            "not_allowed_token_type", "not_authed"]
+    var requiresVerification: Bool {
+        guard case .rejected(let code) = self else { return false }
+        return Self.authCodes.contains(code)
+    }
     var label: String {
         switch self {
         case .keychain(let code): return "Keychain error \(code)"
@@ -58,7 +64,16 @@ final class Slack: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)
     }
-    struct Reply: Decodable { let ok: Bool; let profile: Status?; let error: String? }
+    private struct Reply: Decodable {
+        let ok: Bool
+        let profile: Profile?
+        let error: String?
+    }
+    private struct Profile: Decodable {
+        let status_text: String
+        let status_emoji: String
+        let status_expiration: Int?
+    }
     static func parse(_ data: Data, _ response: HTTPURLResponse) throws -> Status {
         let code = response.statusCode
         if code == 429 {
@@ -66,17 +81,24 @@ final class Slack: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
             throw Failure.retry(min(max(delay, 1), Int.max / 2))
         }
         if code >= 500 || code == 408 { throw Failure.retry(nil) }
-        guard code == 200, let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
+        if code == 401 { throw Failure.rejected("invalid_auth") }
+        guard code == 200 else {
             throw Failure.rejected("HTTP \(code) • check response")
         }
+        guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else { throw Failure.invalid }
         if !reply.ok {
-            let safe = ["invalid_auth", "missing_scope", "account_inactive", "token_revoked", "token_expired",
-                        "not_allowed_token_type", "restricted_action", "invalid_profile", "not_authed"]
+            let safe = Failure.authCodes + ["missing_scope", "restricted_action", "invalid_profile"]
+            if reply.error == "internal_error" || reply.error == "fatal_error" { throw Failure.retry(nil) }
             if reply.error == "ratelimited" { throw Failure.retry(60) }
             throw Failure.rejected(safe.first(where: { $0 == reply.error }) ?? "API error")
         }
         guard let profile = reply.profile else { throw Failure.invalid }
-        return profile
+        // A cleared status has no expiration to own. Never infer a clear
+        // from a missing text or emoji field.
+        if profile.status_text.isEmpty && profile.status_emoji.isEmpty { return .empty }
+        guard let expiration = profile.status_expiration else { throw Failure.invalid }
+        return Status(status_text: profile.status_text, status_emoji: profile.status_emoji,
+                      status_expiration: expiration)
     }
     private enum Method: String {
         case account = "auth.test", read = "users.profile.get", write = "users.profile.set"
