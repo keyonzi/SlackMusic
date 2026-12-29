@@ -64,7 +64,7 @@ Ownership is the exact text, emoji and expiration returned for a successful writ
 - If Music appears closed, run outside restrictive shells with Music open. For -1743 check System Settings → Privacy & Security → Automation → SlackMusic (or the launching terminal for the diagnostic) → Music. For -1712 finish any permission prompt and refresh. If notifications stop after a macOS update, compare a one-shot read with event mode while skipping.
 - A missing icon may be hidden by menu bar crowding or a notch. Confirm the app is running, then check near the clock. The dot indicates inactive sync. If the app is unresponsive use the stop command above.
 - A long playback pause clears the song while keeping Slack verified. An unexpected read, clear or write response triggers up to two automatic rechecks. If it persists, check Diagnostics and choose Refresh Music. Only authentication failures require verification again.
-- For invalid credentials or missing scopes, disconnect, review the two user scopes and reinstall the Slack integration in the personal workspace if needed. For unexpected replies, leave sync off and check Slack’s current profile schema. Never log request headers or raw responses.
+- For invalid credentials or missing scopes, disconnect, review the two user scopes and reinstall the Slack integration in the personal workspace if needed. If unexpected replies persist after refreshing, pause syncing and check Slack’s current profile schema. Never log request headers or raw responses.
 
 ## Uninstall
 

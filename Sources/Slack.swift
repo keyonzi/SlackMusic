@@ -96,9 +96,9 @@ final class Slack: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         // A cleared status has no expiration to own. Never infer a clear
         // from a missing text or emoji field.
         if profile.status_text.isEmpty && profile.status_emoji.isEmpty { return .empty }
-        guard let expiration = profile.status_expiration else { throw Failure.invalid }
+        // Omitted expiration means no expiry. It can never match a music lease.
         return Status(status_text: profile.status_text, status_emoji: profile.status_emoji,
-                      status_expiration: expiration)
+                      status_expiration: profile.status_expiration ?? 0)
     }
     private enum Method: String {
         case account = "auth.test", read = "users.profile.get", write = "users.profile.set"

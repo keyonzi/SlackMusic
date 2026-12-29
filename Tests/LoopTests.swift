@@ -227,6 +227,26 @@ import Foundation
             loop.cancel()
         }
 
+        // A non-expiring manual emoji must latch the override even when
+        // Slack omits expiration and the user clears it before the next read.
+        let manual = SyncLoop { song }
+        manual.enabled = true
+        manual.sync.owned = previous
+        var time = 220
+        manual.now = { time }
+        manual.profile = { change in
+            check(change == nil)
+            if time > previous.status_expiration { return .empty }
+            let json = #"{"ok":true,"profile":{"status_text":"","status_emoji":":calendar:"}}"#
+            return try Slack.parse(Data(json.utf8), response)
+        }
+        await manual.fire()?.value
+        check(manual.sync.suspended && manual.enabled)
+        time = 400
+        await manual.fire()?.value
+        check(!manual.live && manual.sync.suspended)
+        manual.cancel()
+
         // Repeated unreadable profiles cannot trigger endless requests or a logout.
         let unreadable = SyncLoop { song }
         unreadable.enabled = true

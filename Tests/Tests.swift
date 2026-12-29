@@ -83,7 +83,6 @@ import Foundation
         check(blank == .empty)
         for incomplete in [
             #"{"ok":true,"profile":{"status_text":""}}"#,
-            #"{"ok":true,"profile":{"status_text":"","status_emoji":":calendar:"}}"#,
             #"{"ok":true}"#
         ] {
             do {
