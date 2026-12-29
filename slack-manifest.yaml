@@ -1,0 +1,12 @@
+display_information:
+  name: Personal SlackMusic
+  description: Share the current Apple Music track as my personal custom status.
+oauth_config:
+  scopes:
+    user:
+      - users.profile:read
+      - users.profile:write
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
