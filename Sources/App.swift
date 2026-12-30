@@ -122,7 +122,8 @@ private enum MenuIcon {
         row("Disconnect and forget token…", #selector(disconnect))
         row("Stop now and quit", #selector(quit))
         menu.addItem(.separator())
-        row(loop.sync.emoji == .purple ? "Use standard Slack note" : "Use purple Slack note…", #selector(toggleEmoji))
+        row("Slack emoji • " + loop.sync.emoji.rawValue)
+        row(loop.sync.emoji == .purple ? "Use standard Slack note" : "Use purple Slack note", #selector(toggleEmoji))
         row("Refresh Music", #selector(refresh))
         row("Diagnostics…", #selector(diagnostics))
         let login = SMAppService.mainApp.status
@@ -170,12 +171,7 @@ private enum MenuIcon {
                    artist: fields["Artist"] as? String)
     }
     @objc func toggleEmoji() {
-        if loop.sync.emoji == .standard {
-            guard ask("Use :slackmusic: in Slack?", "First upload Assets/slackmusic.png as slackmusic in your personal workspace. This choice lasts until quit or disconnect.", "Use purple note") else { return }
-            loop.sync.emoji = .purple
-        } else {
-            loop.sync.emoji = .standard
-        }
+        loop.sync.emoji = loop.sync.emoji == .standard ? .purple : .standard
         render()
         if loop.live { loop.refresh() }
     }

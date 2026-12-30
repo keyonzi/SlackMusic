@@ -47,11 +47,11 @@ After a restart, use **Connect Slack** to load the saved credential and **Verify
 
 ## Purple note inside Slack
 
-The Mac icon and Slack status emoji are independent. Slack uses a standard musical note by default.
+The Mac icon and Slack status emoji are independent. SlackMusic requests the custom `:slackmusic:` emoji by default.
 
 1. In your personal Slack workspace, open the emoji picker in a message field. Choose **Add Emoji → Upload Image**, select [slackmusic.png](Assets/slackmusic.png), name it **slackmusic** and save. This makes the emoji available to others in the workspace. An admin may need to approve or add it. [Slack instructions](https://slack.com/help/articles/206870177-Add-custom-emoji-and-aliases-to-your-workspace)
-2. Click the Mac music icon and select **Use purple Slack note…**. This does not turn on syncing. If syncing is already enabled, the app checks ownership before updating the emoji.
-3. Choose **Use standard Slack note** to switch back. Quitting or disconnecting resets this choice. The uploaded emoji remains in Slack.
+2. Click the Mac music icon and check that **Slack emoji • :slackmusic:** is shown. This does not turn on syncing. If syncing is already enabled, the app checks ownership before updating the emoji.
+3. If the custom emoji is unavailable, choose **Use standard Slack note** before enabling syncing. Quitting or disconnecting resets this choice. The uploaded emoji remains in Slack.
 
 ## Behavior and limits
 

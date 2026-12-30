@@ -83,6 +83,7 @@ import Foundation
         current = b
         await fire()
         check(writes == [.song("B", "Artist", now: 100)] && loop.delay == 120)
+        check(writes.first?.status_emoji == ":slackmusic:")
         // A partial skip must not renew a previously confirmed song.
         second = 220
         playing(nil)

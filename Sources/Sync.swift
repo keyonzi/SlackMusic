@@ -89,7 +89,7 @@ struct Status: Codable, Equatable {
 
     var renewAt: Int { status_expiration - 60 }
 
-    static func song(_ title: String, _ artist: String, now: Int, emoji: MusicEmoji = .standard) -> Status {
+    static func song(_ title: String, _ artist: String, now: Int, emoji: MusicEmoji = .purple) -> Status {
         let full = "\(title) — \(artist)".components(separatedBy: .newlines).joined(separator: " ")
         var text = ""
         for character in full {
@@ -105,7 +105,7 @@ enum Action: Equatable {
 }
 
 struct Sync {
-    var emoji: MusicEmoji = .standard
+    var emoji: MusicEmoji = .purple
     var owned: Status?
     var unconfirmed: Status?
     var pausedAt: Int?
