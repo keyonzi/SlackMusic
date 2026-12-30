@@ -32,6 +32,15 @@ import Foundation
         let long = Status.song(String(repeating: "a", count: 99) + "🎸", "Band", now: 0)
         check(long.status_text.count == 99)
         check(Status.song(String(repeating: "界", count: 150), "Band", now: 0).status_text.count == 100)
+        var custom = Sync(emoji: .purple, owned: status)
+        let purple = Status.song("Song", "Artist", now: 110, emoji: .purple)
+        check(purple.status_emoji == ":slackmusic:")
+        check(custom.decide(first, remote: status, now: 110) == .write(purple))
+        custom.owned = purple
+        check(custom.decide(first, remote: purple, now: 111) == .wait(230))
+        custom.emoji = .standard
+        check(custom.decide(first, remote: purple, now: 111) == .write(.song("Song", "Artist", now: 111)))
+        check(custom.decide(first, remote: other, now: 111) == .suspend)
         var sync = Sync()
         check(sync.decide(first, remote: other, now: 100) == .suspend)
         check(sync.decide(first, remote: .empty, now: 110) == .suspend)

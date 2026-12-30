@@ -75,6 +75,11 @@ func needsFollowUp(_ reading: Playback) -> Bool {
     reading == .unknown || reading == .idle("stopped")
 }
 
+enum MusicEmoji: String {
+    case standard = ":musical_note:"
+    case purple = ":slackmusic:"
+}
+
 struct Status: Codable, Equatable {
     let status_text: String
     let status_emoji: String
@@ -84,14 +89,14 @@ struct Status: Codable, Equatable {
 
     var renewAt: Int { status_expiration - 60 }
 
-    static func song(_ title: String, _ artist: String, now: Int) -> Status {
+    static func song(_ title: String, _ artist: String, now: Int, emoji: MusicEmoji = .standard) -> Status {
         let full = "\(title) — \(artist)".components(separatedBy: .newlines).joined(separator: " ")
         var text = ""
         for character in full {
             if text.utf16.count + String(character).utf16.count > 100 { break }
             text.append(character)
         }
-        return Status(status_text: text, status_emoji: ":musical_note:", status_expiration: now + 180)
+        return Status(status_text: text, status_emoji: emoji.rawValue, status_expiration: now + 180)
     }
 }
 
@@ -100,6 +105,7 @@ enum Action: Equatable {
 }
 
 struct Sync {
+    var emoji: MusicEmoji = .standard
     var owned: Status?
     var unconfirmed: Status?
     var pausedAt: Int?
@@ -145,9 +151,10 @@ struct Sync {
             if now < deadline { return .wait(deadline) }
             target = .empty
         case let .playing(title, artist):
-            target = .song(title, artist, now: now)
+            target = .song(title, artist, now: now, emoji: emoji)
             guard !target.blank, !target.status_text.isEmpty else { return .idle }
-            if let prior = owned, prior.status_text == target.status_text, prior.renewAt > now {
+            if let prior = owned, prior.status_text == target.status_text,
+               prior.status_emoji == target.status_emoji, prior.renewAt > now {
                 return .wait(prior.renewAt)
             }
         }
