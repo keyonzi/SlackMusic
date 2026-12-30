@@ -1,6 +1,6 @@
 # SlackMusic
 
-A local Apple silicon menu bar app. **♫·** near the clock means preview, paused, or suspended. **♫** means syncing is enabled. Click for the detected track, account, errors and controls. No Dock icon, launch daemon, helper service or background polling loop. The app always starts in preview, even after a restart.
+A local Apple silicon menu bar app. A white music note on a **purple square** near the clock means syncing is enabled. A **gray square** means preview, paused, or suspended. Click for the detected track, account, errors and controls. No Dock icon, launch daemon, helper service or background polling loop. The app always starts in preview, even after a restart.
 
 ## Start here
 
@@ -41,9 +41,17 @@ Allow Music Automation if prompted. macOS may save permission and launch records
 
 ## Connect a personal Slack workspace
 
-Follow the [token setup guide](docs/TOKEN.md) to create a private Slack integration, obtain the **User OAuth Token**, save it in macOS Keychain and confirm your account. The token goes only in **♫· → Connect Slack…**. You can verify your account without enabling syncing. Never paste credentials into chat, terminal commands, files or Git.
+Follow the [token setup guide](docs/TOKEN.md) to create a private Slack integration, obtain the **User OAuth Token**, save it in macOS Keychain and confirm your account. The token goes only in **Gray music icon → Connect Slack…**. You can verify your account without enabling syncing. Never paste credentials into chat, terminal commands, files or Git.
 
 After a restart, use **Connect Slack** to load the saved credential and **Verify Slack account** again. **Enable syncing** requires separate confirmation. If a manual override is detected, clear your status yourself and choose **Resume after override**. An existing status, including emoji alone, will suspend updates again.
+
+## Purple note inside Slack
+
+The Mac icon and Slack status emoji are independent. SlackMusic requests the custom `:slackmusic:` emoji by default.
+
+1. In your personal Slack workspace, open the emoji picker in a message field. Choose **Add Emoji → Upload Image**, select [slackmusic.png](Assets/slackmusic.png), name it **slackmusic** and save. This makes the emoji available to others in the workspace. An admin may need to approve or add it. [Slack instructions](https://slack.com/help/articles/206870177-Add-custom-emoji-and-aliases-to-your-workspace)
+2. Click the Mac music icon and check that **Slack emoji • :slackmusic:** is shown. This does not turn on syncing. If syncing is already enabled, the app checks ownership before updating the emoji.
+3. If the custom emoji is unavailable, choose **Use standard Slack note** before enabling syncing. Quitting or disconnecting resets this choice. The uploaded emoji remains in Slack.
 
 ## Behavior and limits
 
@@ -53,7 +61,7 @@ The script checks title, artist and state twice. Playing data that conflicts wit
 
 There is no continuous Music or Slack poll. During live playback, Slack expiration is set to three minutes and renewed after about two minutes following fresh Music and Slack reads. A pause or stop starts a 30-second grace period. On resumption the pending clear is canceled. Unverified data is allowed to expire. Typical changes aim for under ten seconds. No guarantee applies during delayed or missing Music events, slow networks, sleep or rate limits. If the menu is stale use Refresh Music. Two sources reporting the same stale data cannot be distinguished from correct playback.
 
-The status uses Slack’s musical note emoji and up to 100 UTF-16 units of “Title — Artist”, preserving whole characters. One request sequence runs at a time. Skips supersede pending reads. Writes are spaced by at least seven seconds per process. HTTP 429 waits for Retry-After (60s fallback). Network and server errors back off from 2 to 60 seconds. Retries sample current playback and read Slack again. See [Slack rate limits](https://docs.slack.dev/apis/web-api/rate-limits/).
+The status uses the selected musical note emoji and up to 100 UTF-16 units of “Title — Artist”, preserving whole characters. One request sequence runs at a time. Skips supersede pending reads. Writes are spaced by at least seven seconds per process. HTTP 429 waits for Retry-After (60s fallback). Network and server errors back off from 2 to 60 seconds. Retries sample current playback and read Slack again. See [Slack rate limits](https://docs.slack.dev/apis/web-api/rate-limits/).
 
 Ownership is the exact text, emoji and expiration returned for a successful write in this session. After verifying Music, the app checks that tuple immediately before replacing or clearing. It discards superseded reads and retries Slack reads taking three seconds or longer. A manual edit or early clear observed at the next check suspends updates. A restarted app cannot claim an old status. Let it expire before enabling again. Slack offers no conditional profile update here. A change between read and write, a manual clear only seen after expiration, or an edit reverted between reads may be impossible to detect. After an uncertain write, a fresh Slack read must match the submitted status exactly to confirm ownership. A different manual status still suspends syncing.
 
@@ -62,7 +70,7 @@ Ownership is the exact text, emoji and expiration returned for a successful writ
 - **Diagnostics** shows up to 20 recent events in memory with timing, playback states, numeric AppleScript errors, sanitized Slack failures and retries. No tokens, account identifiers, profile bodies or song titles in that history. The menu itself shows the current song and verified account.
 - For a standalone read, run `./build/diagnostic`. For a five-minute event test run `./build/diagnostic --events` and stop with Control-C. Terminal output contains track details. Don't share it unredacted. The probe never contacts Slack. It samples once at startup and after bursts of events, with a single follow-up for stopped or uncertain transitions.
 - If Music appears closed, run outside restrictive shells with Music open. For -1743 check System Settings → Privacy & Security → Automation → SlackMusic (or the launching terminal for the diagnostic) → Music. For -1712 finish any permission prompt and refresh. If notifications stop after a macOS update, compare a one-shot read with event mode while skipping.
-- A missing icon may be hidden by menu bar crowding or a notch. Confirm the app is running, then check near the clock. The dot indicates inactive sync. If the app is unresponsive use the stop command above.
+- A missing icon may be hidden by menu bar crowding or a notch. Confirm the app is running, then check near the clock. Hover over the icon to check the sync mode. If the app is unresponsive use the stop command above.
 - A long playback pause clears the song while keeping Slack verified. An unexpected read, clear or write response triggers up to two automatic rechecks. If it persists, check Diagnostics and choose Refresh Music. Only authentication failures require verification again.
 - For invalid credentials or missing scopes, disconnect, review the two user scopes and reinstall the Slack integration in the personal workspace if needed. If unexpected replies persist after refreshing, pause syncing and check Slack’s current profile schema. Never log request headers or raw responses.
 
@@ -84,7 +92,7 @@ The original one-shot probe returned “closed” in the sandbox even with Music
 - The listener confirmed the library tracks. Resume registered at 15.78 seconds. Autoplay picked “Mother” by Danzig, which matched both the event and script about one second later.
 - The original preview started and the emergency stop helper successfully terminated it. [Memory and CPU measurements](docs/REVIEW.md#memory-and-cpu) cover that earlier version only. The user reported successful status updates on the earlier build.
 - The revised app passed signature verification and the offline checks. A one-shot read from the rebuilt binary detected a paused song, artist and position. [Decision tests](Tests/Tests.swift) and [scheduler tests](Tests/LoopTests.swift) run via `sh build.sh`. Run `./build/tests` to repeat them without rebuilding. They use simulated profiles and a test subprocess, with no live Slack or Keychain access.
-- The revised GUI, live Slack, Keychain reconnection, login registration, uninstall, physical sleep/wake and real Music restart have not been exercised in this pass. Live syncing remains off.
+- The user confirmed the purple `:slackmusic:` emoji appeared in their live Slack status. The full live smoke test below, Keychain reconnection, login registration, uninstall, physical sleep/wake and real Music restart were not independently verified in this review.
 
 ### Live smoke test after explicit opt-in
 

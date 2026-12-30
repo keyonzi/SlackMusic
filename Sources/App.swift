@@ -13,6 +13,38 @@ private final class TokenField: NSSecureTextField {
     }
 }
 
+private enum MenuIcon {
+    static let syncing = make(red: 0.48, green: 0.20, blue: 0.94)
+    static let inactive = make(red: 0.40, green: 0.42, blue: 0.47)
+
+    private static func make(red: CGFloat, green: CGFloat, blue: CGFloat) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { bounds in
+            let tile = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 4.5, yRadius: 4.5)
+            NSColor(srgbRed: red, green: green, blue: blue, alpha: 1).setFill()
+            tile.fill()
+            NSColor.white.withAlphaComponent(0.6).setStroke()
+            tile.lineWidth = 0.75
+            tile.stroke()
+
+            NSColor.white.setFill()
+            let beam = NSBezierPath()
+            beam.move(to: NSPoint(x: 6, y: 13))
+            beam.line(to: NSPoint(x: 14, y: 14.5))
+            beam.line(to: NSPoint(x: 14, y: 12))
+            beam.line(to: NSPoint(x: 6, y: 10.5))
+            beam.close()
+            beam.fill()
+            for (x, y): (CGFloat, CGFloat) in [(3, 3.5), (9.5, 5)] {
+                NSRect(x: x + 3, y: y + 2, width: 1.5, height: 7).fill()
+                NSBezierPath(ovalIn: NSRect(x: x, y: y, width: 4.5, height: 3.75)).fill()
+            }
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+}
+
 @main @MainActor final class App: NSObject, NSApplicationDelegate {
     static func main() {
         if CommandLine.arguments.dropFirst().first == "--music-read" {
@@ -65,7 +97,9 @@ private final class TokenField: NSSecureTextField {
     }
     func render() {
         let mode = loop.sync.suspended ? "Manual override" : (loop.live ? "Syncing" : "Preview")
-        item.button?.title = loop.live ? "♫" : "♫·"
+        item.button?.image = loop.live ? MenuIcon.syncing : MenuIcon.inactive
+        item.button?.setAccessibilityLabel("SlackMusic, " + mode)
+        item.button?.toolTip = "SlackMusic • " + mode
         let menu = NSMenu()
         func row(_ title: String, _ action: Selector? = nil) {
             let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
@@ -88,6 +122,8 @@ private final class TokenField: NSSecureTextField {
         row("Disconnect and forget token…", #selector(disconnect))
         row("Stop now and quit", #selector(quit))
         menu.addItem(.separator())
+        row("Slack emoji • " + loop.sync.emoji.rawValue)
+        row(loop.sync.emoji == .purple ? "Use standard Slack note" : "Use purple Slack note", #selector(toggleEmoji))
         row("Refresh Music", #selector(refresh))
         row("Diagnostics…", #selector(diagnostics))
         let login = SMAppService.mainApp.status
@@ -133,6 +169,11 @@ private final class TokenField: NSSecureTextField {
         let fields = note.userInfo ?? [:]
         loop.event(state: fields["Player State"] as? String, title: fields["Name"] as? String,
                    artist: fields["Artist"] as? String)
+    }
+    @objc func toggleEmoji() {
+        loop.sync.emoji = loop.sync.emoji == .standard ? .purple : .standard
+        render()
+        if loop.live { loop.refresh() }
     }
     @objc func refresh() { loop.refresh() }
     func stop() {

@@ -19,10 +19,10 @@
 
 ## 3. Connect in preview
 
-1. From the project directory run `open build/SlackMusic.app`. Click **♫· → Connect Slack…** near the clock. With an existing credential this loads Keychain directly.
+1. From the project directory run `open build/SlackMusic.app`. Click **Gray music icon → Connect Slack…** near the clock. With an existing credential this loads Keychain directly.
 2. Enter the user token only in the masked field, then select **Save to Keychain**. Avoid clipboard history, clipboard sync, shared screens and screenshots. Never put it in a shell, chat, issue, log, source file or environment variable.
 3. Select **Verify Slack account…**. This sends the credential to Slack's [auth.test](https://docs.slack.dev/reference/methods/auth.test/) endpoint. Verify the displayed workspace and username. A successful identity check does not test status permissions. If incorrect, choose **Disconnect and forget token…**.
-4. **Stop here for preview.** Read the [review](REVIEW.md) before enabling live writes. Enabling requires a separate confirmation. Anyone able to see your status may then see what you play.
+4. **Stop here for preview.** Before enabling live writes, [set up the purple Slack emoji](../README.md#purple-note-inside-slack) or choose **Use standard Slack note**. Review the [known limits](REVIEW.md). Enabling requires a separate confirmation. Anyone able to see your status may then see what you play.
 
 ## If something goes wrong
 
