@@ -78,6 +78,7 @@ func needsFollowUp(_ reading: Playback) -> Bool {
 enum MusicEmoji: String {
     case standard = ":musical_note:"
     case purple = ":slackmusic:"
+    static let defaultChoice = MusicEmoji.purple
 }
 
 struct Status: Codable, Equatable {
@@ -89,7 +90,7 @@ struct Status: Codable, Equatable {
 
     var renewAt: Int { status_expiration - 60 }
 
-    static func song(_ title: String, _ artist: String, now: Int, emoji: MusicEmoji = .purple) -> Status {
+    static func song(_ title: String, _ artist: String, now: Int, emoji: MusicEmoji = .defaultChoice) -> Status {
         let full = "\(title) — \(artist)".components(separatedBy: .newlines).joined(separator: " ")
         var text = ""
         for character in full {
@@ -105,7 +106,7 @@ enum Action: Equatable {
 }
 
 struct Sync {
-    var emoji: MusicEmoji = .purple
+    var emoji: MusicEmoji = .defaultChoice
     var owned: Status?
     var unconfirmed: Status?
     var pausedAt: Int?

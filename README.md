@@ -92,7 +92,7 @@ The original one-shot probe returned “closed” in the sandbox even with Music
 - The listener confirmed the library tracks. Resume registered at 15.78 seconds. Autoplay picked “Mother” by Danzig, which matched both the event and script about one second later.
 - The original preview started and the emergency stop helper successfully terminated it. [Memory and CPU measurements](docs/REVIEW.md#memory-and-cpu) cover that earlier version only. The user reported successful status updates on the earlier build.
 - The revised app passed signature verification and the offline checks. A one-shot read from the rebuilt binary detected a paused song, artist and position. [Decision tests](Tests/Tests.swift) and [scheduler tests](Tests/LoopTests.swift) run via `sh build.sh`. Run `./build/tests` to repeat them without rebuilding. They use simulated profiles and a test subprocess, with no live Slack or Keychain access.
-- The revised GUI, live Slack, Keychain reconnection, login registration, uninstall, physical sleep/wake and real Music restart have not been exercised in this pass. Live syncing remains off.
+- The user confirmed the purple `:slackmusic:` emoji appeared in their live Slack status. The full live smoke test below, Keychain reconnection, login registration, uninstall, physical sleep/wake and real Music restart were not independently verified in this review.
 
 ### Live smoke test after explicit opt-in
 
